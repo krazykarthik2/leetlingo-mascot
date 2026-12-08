@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetLingo Mascot — Rive State Machine</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #ededec;
+      color: #141111;
+      display: flex;
+      min-height: 100vh;
+      padding: 24px;
+      gap: 24px;
+    }
+    .stage {
+      flex: 0 0 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 24px;
+      height: fit-content;
+    }
+    canvas {
+      width: 384px;
+      height: 480px;
+      border: 2px solid #141111;
+      border-radius: 16px;
+      background: #ededec;
+    }
+    .controls {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toggle-btn {
+      padding: 10px 16px;
+      border: 2px solid #141111;
+      border-radius: 999px;
+      background: #ededec;
+      color: #141111;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toggle-btn.active {
+      background: #141111;
+      color: #ededec;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 8px;
+    }
+    .emote-btn {
+      padding: 8px 10px;
+      border: 1.5px solid #141111;
+      border-radius: 8px;
+      background: #ededec;
+      color: #141111;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .emote-btn:hover, .emote-btn.active {
+      background: #141111;
+      color: #ededec;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="rive-canvas" width="480" height="600"></canvas>
+    <div id="status">Loading <code>build/leetlingo-mascot.riv</code>...</div>
+  </div>
+
+  <div class="controls">
+    <div class="toolbar">
+      <button id="cursor-toggle" class="toggle-btn">Follow Cursor: OFF</button>
+    </div>
+    <div id="emote-grid" class="grid"></div>
+  </div>
+
+  <script src="https://unpkg.com/@rive-app/canvas@latest"></script>
+  <script>
+    const EMOTES = [
+      'Neutral','Happy','Thinking','Surprised','Sad','Crying','RollingEyes',
+      'Celebrate','Typing','Yawning','Sleepy','Excited','Confused','Love',
+      'Nervous','Proud','Smirk','Shocked','Vibing','Idea','Bored',
+      'Curious','Grateful','Stressed','Cheering','LookLeft','LookRight','LookUp',
+      'LookDown','Daydreaming','Focused','Skeptical','Amazed','Dizzy','Shy',
+      'Singing','Worry','LevelUp','Pondering','Loading','Victory','Exhausted'
+    ];
+
+    let emotionProp = null;
+    let followCursor = false;
+    let activeId = 0;
+
+    const statusEl = document.getElementById('status');
+    const gridEl = document.getElementById('emote-grid');
+    const cursorBtn = document.getElementById('cursor-toggle');
+
+    function setEmotion(id) {
+      activeId = id;
+      if (emotionProp) emotionProp.value = id;
+      document.querySelectorAll('.emote-btn').forEach((b, i) => {
+        b.classList.toggle('active', i === id);
+      });
+      statusEl.textContent = `State ${id}: ${EMOTES[id]}`;
+    }
+
+    EMOTES.forEach((name, id) => {
+      const btn = document.createElement('button');
+      btn.className = 'emote-btn' + (id === 0 ? ' active' : '');
+      btn.textContent = `${id}: ${name}`;
+      btn.onclick = () => {
+        followCursor = false;
+        cursorBtn.classList.remove('active');
+        cursorBtn.textContent = 'Follow Cursor: OFF';
+        setEmotion(id);
+      };
+      gridEl.appendChild(btn);
+    });
+
+    cursorBtn.onclick = () => {
+      followCursor = !followCursor;
+      cursorBtn.classList.toggle('active', followCursor);
+      cursorBtn.textContent = `Follow Cursor: ${followCursor ? 'ON' : 'OFF'}`;
+      if (!followCursor) setEmotion(0);
+    };
+
+    window.addEventListener('mousemove', (e) => {
+      if (!followCursor) return;
+      const rect = document.getElementById('rive-canvas').getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width / 2)) / (window.innerWidth / 2);
+      const dy = (e.clientY - (rect.top + rect.height / 2)) / (window.innerHeight / 2);
+      if (Math.abs(dx) < 0.12 && Math.abs(dy) < 0.12) setEmotion(0);       // Neutral
+      else if (Math.abs(dx) > Math.abs(dy)) setEmotion(dx < 0 ? 25 : 26); // LookLeft / LookRight
+      else setEmotion(dy < 0 ? 27 : 28);                                    // LookUp / LookDown
+    });
+
+    const r = new rive.Rive({
+      src: 'build/leetlingo-mascot.riv',
+      canvas: document.getElementById('rive-canvas'),
+      autoplay: true,
+      autoBind: true,
+      stateMachines: 'EmotionMachine',
+      onLoad: () => {
+        r.resizeDrawingSurfaceToCanvas();
+        const vmi = r.viewModelInstance;
+        if (vmi) emotionProp = vmi.number('emotion');
+        setEmotion(0);
+      }
+    });
+  </script>
+</body>
+</html>
