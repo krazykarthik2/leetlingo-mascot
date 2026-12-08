@@ -100,7 +100,8 @@
       'Nervous','Proud','Smirk','Shocked','Vibing','Idea','Bored',
       'Curious','Grateful','Stressed','Cheering','LookLeft','LookRight','LookUp',
       'LookDown','Daydreaming','Focused','Skeptical','Amazed','Dizzy','Shy',
-      'Singing','Worry','LevelUp','Pondering','Loading','Victory','Exhausted'
+      'Singing','Worry','LevelUp','Pondering','Loading','Victory','Exhausted',
+      'LookUpRight','LookDownLeft','LookUpLeft','LookDownRight'
     ];
 
     let emotionProp = null;
@@ -145,9 +146,13 @@
       const rect = document.getElementById('rive-canvas').getBoundingClientRect();
       const dx = (e.clientX - (rect.left + rect.width / 2)) / (window.innerWidth / 2);
       const dy = (e.clientY - (rect.top + rect.height / 2)) / (window.innerHeight / 2);
-      if (Math.abs(dx) < 0.12 && Math.abs(dy) < 0.12) setEmotion(0);       // Neutral
-      else if (Math.abs(dx) > Math.abs(dy)) setEmotion(dx < 0 ? 25 : 26); // LookLeft / LookRight
-      else setEmotion(dy < 0 ? 27 : 28);                                    // LookUp / LookDown
+      if (Math.abs(dx) < 0.12 && Math.abs(dy) < 0.12) setEmotion(0);         // Neutral
+      else if (dx < -0.15 && dy < -0.15) setEmotion(44);                      // LookUpLeft
+      else if (dx >  0.15 && dy < -0.15) setEmotion(42);                      // LookUpRight
+      else if (dx < -0.15 && dy >  0.15) setEmotion(43);                      // LookDownLeft
+      else if (dx >  0.15 && dy >  0.15) setEmotion(45);                      // LookDownRight
+      else if (Math.abs(dx) > Math.abs(dy)) setEmotion(dx < 0 ? 25 : 26);   // LookLeft / LookRight
+      else setEmotion(dy < 0 ? 27 : 28);                                      // LookUp / LookDown
     });
 
     const r = new rive.Rive({
