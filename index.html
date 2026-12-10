@@ -30,7 +30,7 @@
       height: 480px;
       border: 2px solid #141111;
       border-radius: 16px;
-      background: #ededec;
+      background: repeating-conic-gradient(#d8d8d6 0% 25%, #ededec 0% 50%) 50% / 24px 24px;
     }
     .controls {
       flex: 1;
@@ -163,8 +163,8 @@
       stateMachines: 'EmotionMachine',
       onLoad: () => {
         r.resizeDrawingSurfaceToCanvas();
-        const vmi = r.viewModelInstance;
-        if (vmi) emotionProp = vmi.number('emotion');
+        const inputs = r.stateMachineInputs('EmotionMachine');
+        if (inputs) emotionProp = inputs.find((i) => i.name === 'emotion');
         setEmotion(0);
       }
     });
