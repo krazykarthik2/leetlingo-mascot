@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetLingo Mascot — Rive State Machine</title>
+  <meta name="description" content="Monochrome hand-drawn kid mascot rigged with 54 looping emotions, state machine transitions, and cursor tracking." />
+  <style>
+    :root {
+      --paper: #ededec;
+      --paper-elevated: #f6f6f4;
+      --ink: #141111;
+      --ink-muted: #524e4e;
+      --border: #141111;
+      --border-soft: rgba(20, 17, 17, 0.16);
+      --focus: #1cb0f6;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 24px 32px 40px;
+      line-height: 1.4;
+    }
+
+    .topbar {
+      max-width: 1320px;
+      margin: 0 auto 24px;
+      padding-bottom: 16px;
+      border-bottom: 1.5px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-link {
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 2px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .nav-link:hover { color: var(--ink); }
+    .nav-link.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+
+    .nav-cta {
+      padding: 9px 16px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.15s var(--ease-out), opacity 0.15s;
+    }
+
+    .nav-cta:hover { transform: translateY(-1px); }
+    .nav-cta:active { transform: translateY(1px); }
+
+    .workspace {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+    }
+
+    .stage {
+      flex: 0 0 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 24px;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 384px;
+      height: 480px;
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      background: var(--paper-elevated);
+      overflow: hidden;
+      box-shadow: 0 4px 0 rgba(20, 17, 17, 0.12);
+    }
+
+    .canvas-frame.checker {
+      background: repeating-conic-gradient(#dcdcd9 0% 25%, #ededec 0% 50%) 50% / 24px 24px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .stage-meta {
+      width: 384px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    #status {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint-text {
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    .controls {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-btn {
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
+    }
+
+    .toggle-btn:hover { background: #e3e3e1; }
+    .toggle-btn:active { transform: translateY(1px); }
+    .toggle-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-soft);
+      background: #e4e4e2;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      min-height: 34px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out);
+    }
+
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active {
+      background: var(--paper-elevated);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(20, 17, 17, 0.12);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+      gap: 8px;
+    }
+
+    .emote-btn {
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1.5px solid rgba(20, 17, 17, 0.3);
+      border-radius: 9px;
+      background: var(--paper-elevated);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), border-color 0.15s, transform 0.12s var(--ease-out);
+    }
+
+    .emote-btn:hover {
+      border-color: var(--ink);
+      background: #e4e4e2;
+      transform: translateY(-1px);
+    }
+
+    .emote-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 900px) {
+      body { padding: 14px 16px 32px; }
+      .topbar { gap: 12px 16px; margin-bottom: 16px; padding-bottom: 12px; }
+      .nav-links { order: 3; width: 100%; border-top: 1px solid rgba(20, 17, 17, 0.08); padding-top: 8px; gap: 20px; }
+      .workspace { flex-direction: column; align-items: stretch; gap: 18px; }
+      .stage { position: static; flex: none; }
+      .canvas-frame, .stage-meta { width: 100%; max-width: 384px; }
+      .canvas-frame { height: auto; aspect-ratio: 4 / 5; }
+      .segmented { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+      .segmented::-webkit-scrollbar { display: none; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">LeetLingo Mascot</div>
+    <nav class="nav-links" aria-label="Workspace navigation">
+      <a class="nav-link active" href="/">Mascot Studio</a>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <section class="stage" aria-label="Mascot animation stage">
+      <div class="canvas-frame" id="canvas-frame">
+        <canvas id="rive-canvas" width="480" height="600" role="img" aria-label="LeetLingo Kid Mascot animated state machine"></canvas>
+      </div>
+      <div class="stage-meta">
+        <div id="status" role="status" aria-live="polite">Loading <code>scene.rml</code>...</div>
+        <span class="hint-text">Click mascot to poke · Arrow keys cycle</span>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="State machine controls">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button id="cursor-toggle" class="toggle-btn" type="button" aria-pressed="false">Follow Cursor: OFF</button>
+          <button id="grid-toggle" class="toggle-btn" type="button" aria-pressed="false">Transparency Grid: OFF</button>
+          <button id="motion-toggle" class="toggle-btn" type="button" aria-pressed="false">Reduced Motion: OFF</button>
+        </div>
+        <div class="segmented" id="category-filter" role="tablist" aria-label="Filter emotions by category">
+          <button class="seg-btn active" type="button" role="tab" aria-selected="true" data-cat="All">All (54)</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-cat="Positive">Positive</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-cat="Focus">Focus</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-cat="Reaction">Reaction</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-cat="Negative">Negative</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-cat="LowEnergy">Low Energy</button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-cat="Gaze">Gaze</button>
+        </div>
+      </div>
+
+      <div id="emote-grid" class="grid" role="listbox" aria-label="Mascot emotion states"></div>
+    </section>
+  </main>
+
+  <script src="rml-player.js"></script>
+  <script>
+    const CATALOG = window.EMOTE_CATALOG || [];
+    let emotionProp = null;
+    let followCursor = false;
+    let activeId = 0;
+    let activeCategory = 'All';
+
+    const statusEl = document.getElementById('status');
+    const gridEl = document.getElementById('emote-grid');
+    const cursorBtn = document.getElementById('cursor-toggle');
+    const gridBtn = document.getElementById('grid-toggle');
+    const motionBtn = document.getElementById('motion-toggle');
+    const canvasFrame = document.getElementById('canvas-frame');
+    const canvasEl = document.getElementById('rive-canvas');
+
+    function setEmotion(id) {
+      activeId = id;
+      if (emotionProp) emotionProp.value = id;
+      const item = CATALOG[id];
+      document.querySelectorAll('.emote-btn').forEach((b) => {
+        const bId = Number(b.dataset.id);
+        const isAct = bId === id;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+      if (item) {
+        statusEl.textContent = `State ${id}: ${item.name} · ${item.category}`;
+        canvasEl.setAttribute('aria-label', `LeetLingo Kid Mascot showing ${item.name}`);
+      }
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      CATALOG.forEach((item) => {
+        if (activeCategory !== 'All' && item.category !== activeCategory) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.role = 'option';
+        btn.dataset.id = String(item.id);
+        btn.className = 'emote-btn' + (item.id === activeId ? ' active' : '');
+        btn.setAttribute('aria-selected', item.id === activeId ? 'true' : 'false');
+        btn.textContent = `${item.id}: ${item.name}`;
+        btn.onclick = () => {
+          followCursor = false;
+          cursorBtn.classList.remove('active');
+          cursorBtn.setAttribute('aria-pressed', 'false');
+          cursorBtn.textContent = 'Follow Cursor: OFF';
+          setEmotion(item.id);
+        };
+        gridEl.appendChild(btn);
+      });
+    }
+
+    renderGrid();
+
+    document.querySelectorAll('#category-filter .seg-btn').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeCategory = tab.dataset.cat;
+        document.querySelectorAll('#category-filter .seg-btn').forEach((t) => {
+          const on = t === tab;
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        renderGrid();
+      });
+    });
+
+    cursorBtn.onclick = () => {
+      followCursor = !followCursor;
+      cursorBtn.classList.toggle('active', followCursor);
+      cursorBtn.setAttribute('aria-pressed', followCursor ? 'true' : 'false');
+      cursorBtn.textContent = `Follow Cursor: ${followCursor ? 'ON' : 'OFF'}`;
+      if (!followCursor) {
+        r.setExternalGaze(0, 0, false);
+        setEmotion(0);
+      }
+    };
+
+    gridBtn.onclick = () => {
+      const on = canvasFrame.classList.toggle('checker');
+      gridBtn.classList.toggle('active', on);
+      gridBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      gridBtn.textContent = `Transparency Grid: ${on ? 'ON' : 'OFF'}`;
+    };
+
+    let reducedMotionOn = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function syncMotionBtn() {
+      motionBtn.classList.toggle('active', reducedMotionOn);
+      motionBtn.setAttribute('aria-pressed', reducedMotionOn ? 'true' : 'false');
+      motionBtn.textContent = `Reduced Motion: ${reducedMotionOn ? 'ON' : 'OFF'}`;
+    }
+    syncMotionBtn();
+    motionBtn.onclick = () => {
+      reducedMotionOn = !reducedMotionOn;
+      syncMotionBtn();
+      r.setReducedMotion(reducedMotionOn);
+    };
+
+    window.addEventListener('mousemove', (e) => {
+      if (!followCursor) return;
+      const rect = canvasEl.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width / 2)) / (window.innerWidth / 2);
+      const dy = (e.clientY - (rect.top + rect.height / 2)) / (window.innerHeight / 2);
+      r.setExternalGaze(dx * 1.4, dy * 1.4, true);
+      if (Math.abs(dx) < 0.12 && Math.abs(dy) < 0.12) setEmotion(0);
+      else if (dx < -0.15 && dy < -0.15) setEmotion(44);
+      else if (dx >  0.15 && dy < -0.15) setEmotion(42);
+      else if (dx < -0.15 && dy >  0.15) setEmotion(43);
+      else if (dx >  0.15 && dy >  0.15) setEmotion(45);
+      else if (Math.abs(dx) > Math.abs(dy)) setEmotion(dx < 0 ? 25 : 26);
+      else setEmotion(dy < 0 ? 27 : 28);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        setEmotion((activeId + 1) % CATALOG.length);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setEmotion((activeId - 1 + CATALOG.length) % CATALOG.length);
+      }
+    });
+
+    const r = new window.RmlMascotPlayer({
+      src: 'scene.rml',
+      canvas: canvasEl,
+      onLoad: () => {
+        r.resizeDrawingSurfaceToCanvas();
+        const inputs = r.stateMachineInputs('EmotionMachine');
+        if (inputs) emotionProp = inputs.find((i) => i.name === 'emotion');
+        setEmotion(0);
+      },
+      onError: () => {
+        statusEl.textContent = 'Failed to load scene.rml';
+      }
+    });
+
+    window.setMascotEmotion = setEmotion;
+  </script>
+</body>
+</html>

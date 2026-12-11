@@ -1,0 +1,15 @@
+{
+  "name": "leetlingo-mascot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LeetLingo Mascot interactive Rive state machine viewer",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -c server.js && node -c rml-player.js",
+    "lint": "node -c server.js && node -c rml-player.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
